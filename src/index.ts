@@ -1,6 +1,3 @@
-import { env } from 'process';
-
-const ALLOWED_ORIGINS = (env.ALLOWED_ORIGINS ?? '').split(',');
 const HOP_BY_HOP = ['connection', 'keep-alive', 'transfer-encoding', 'te', 'trailer', 'upgrade', 'host'];
 const STRIP_RESPONSE = ['server', 'x-powered-by', 'via'];
 
@@ -19,11 +16,12 @@ export default {
 		}
 
 		// basic allow-list filtering
+		const allow_list = (env.ALLOWED_ORIGINS ?? '').split(',');
 		const origin = request.headers.get('Origin');
 		if (!origin) {
 			return new Response('Origin header not set!', { status: 400 });
 		}
-		if (!ALLOWED_ORIGINS.includes(origin)) {
+		if (!allow_list.includes(origin)) {
 			return new Response('Origin is not in the allow-list. This incident will be reported', { status: 403 });
 		}
 
