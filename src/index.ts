@@ -1,8 +1,19 @@
-
 const allow_list = ['https://shubhxms.github.io', 'http://localhost:8787'];
 
 export default {
 	async fetch(request, env, ctx): Promise<Response> {
+		// OPTIONS
+		if (request.method === 'OPTIONS') {
+			return new Response(null, {
+				headers: {
+					'Access-Control-Allow-Origin': '*',
+					'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, PATCH, OPTIONS',
+					'Access-Control-Allow-Headers': '*',
+					'Access-Control-Max-Age': '86400',
+				},
+			});
+		}
+
 		// basic allow-list filtering
 		const origin = request.headers.get('Origin');
 		if (!origin) {
