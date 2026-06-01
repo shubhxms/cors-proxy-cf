@@ -74,7 +74,7 @@ export default {
 
 		// cache successful GET responses for 5 minutes
 		if (request.method === 'GET' && data_raw.ok) {
-			new_headers.set('Cache-Control', 's-maxage=300');
+			new_headers.set('Cache-Control', 's-maxage=18000');
 			const cacheKey = new Request(target.toString(), { method: 'GET' });
 			ctx.waitUntil(cache.put(cacheKey, response.clone()));
 		}
