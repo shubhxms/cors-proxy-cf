@@ -41,11 +41,19 @@ export default {
 			return new Response('The URL appears to be malformed.', { status: 400 });
 		}
 
+		// cache check (GET only)
+		const cache = caches.default;
+		if (request.method === 'GET') {
+			const cacheKey = new Request(target.toString(), { method: 'GET' });
+			const cached = await cache.match(cacheKey);
+			if (cached) return cached;
+		}
+
 		// clean headers & fetch data
-		let data_raw;
-		const outgoing = request.headers;
+		const outgoing = new Headers(request.headers);
 		for (const h of HOP_BY_HOP) outgoing.delete(h);
 
+		let data_raw;
 		try {
 			data_raw = await fetch(target, {
 				method: request.method,
@@ -56,14 +64,23 @@ export default {
 			return new Response('The URL could not be fetched.', { status: 500 });
 		}
 
-		// return after making some header changes
+		// build response with cleaned headers
 		const new_headers = new Headers(data_raw.headers);
 		new_headers.set('Access-Control-Allow-Origin', '*');
 		for (const h of STRIP_RESPONSE) new_headers.delete(h);
 
-		return new Response(data_raw.body, {
+		const response = new Response(data_raw.body, {
 			status: data_raw.status,
 			headers: new_headers,
 		});
+
+		// cache successful GET responses for 5 minutes
+		if (request.method === 'GET' && data_raw.ok) {
+			new_headers.set('Cache-Control', 's-maxage=300');
+			const cacheKey = new Request(target.toString(), { method: 'GET' });
+			ctx.waitUntil(cache.put(cacheKey, response.clone()));
+		}
+
+		return response;
 	},
 } satisfies ExportedHandler<Env>;
